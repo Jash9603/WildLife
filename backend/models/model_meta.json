@@ -1,0 +1,83 @@
+{
+  "model": "mobilenet_v3_large",
+  "classes": [
+    "bear",
+    "big_cat",
+    "bird",
+    "bison",
+    "boar_pig",
+    "deer",
+    "dog",
+    "elephant",
+    "fox_wolf",
+    "hare",
+    "house_cat",
+    "livestock",
+    "nothing",
+    "person",
+    "porcupine",
+    "rodent",
+    "snake"
+  ],
+  "tiers": {
+    "deer": [
+      1
+    ],
+    "boar_pig": [
+      1
+    ],
+    "hare": [
+      1
+    ],
+    "rodent": [
+      1
+    ],
+    "porcupine": [
+      1
+    ],
+    "fox_wolf": [
+      2
+    ],
+    "big_cat": [
+      2,
+      3
+    ],
+    "bear": [
+      2,
+      3
+    ],
+    "snake": [
+      3
+    ],
+    "bison": [
+      3
+    ],
+    "elephant": [
+      3
+    ],
+    "bird": [
+      0
+    ],
+    "dog": [
+      0
+    ],
+    "house_cat": [
+      0
+    ],
+    "livestock": [
+      0
+    ],
+    "nothing": [
+      0
+    ],
+    "person": [
+      0
+    ]
+  },
+  "thresholds": {
+    "3": 0.17,
+    "2": 0.33,
+    "1": 0.84
+  },
+  "img_size": 224
+}

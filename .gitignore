@@ -1,0 +1,41 @@
+# ---- secrets: real .env files are never committed, templates are ----
+.env
+.env.*
+!.env.example
+
+# ---- environments / dependencies ----
+.venv/
+venv/
+node_modules/
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---- big data: raw photo album + everything generated from it ----
+ANIMALS/
+data/
+
+# ---- generated ML outputs (re-create with ml/scripts/*) ----
+# Small reports (benchmark.json, thresholds.json, data_report.json, gradcam/) ARE committed.
+artifacts/models/
+artifacts/probs/
+artifacts/edge/
+artifacts/*.log
+artifacts/*.err
+
+# ---- runtime state of the backend (SQLite DB + uploaded photos) ----
+backend/data/
+
+# ---- frontend build output ----
+frontend/dist/
+
+# ---- editor / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.err

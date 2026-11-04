@@ -1,0 +1,34 @@
+{
+  "model": "mobilenet_v3_large",
+  "edge": {
+    "fp32": {
+      "size_mb": 16.89,
+      "ms_per_image_cpu": 4.3,
+      "field_test_accuracy_400_sample": 0.86
+    },
+    "int8": {
+      "size_mb": 4.44,
+      "ms_per_image_cpu": 37.5,
+      "field_test_accuracy_400_sample": 0.795
+    }
+  },
+  "gradcam_centre_mass": {
+    "bear": 0.587,
+    "big_cat": 0.679,
+    "bird": 0.392,
+    "bison": 0.457,
+    "boar_pig": 0.596,
+    "deer": 0.456,
+    "dog": 0.674,
+    "elephant": 0.575,
+    "fox_wolf": 0.53,
+    "hare": 0.515,
+    "house_cat": 0.601,
+    "livestock": 0.584,
+    "nothing": 0.413,
+    "person": 0.529,
+    "porcupine": 0.621,
+    "rodent": 0.799,
+    "snake": 0.514
+  }
+}

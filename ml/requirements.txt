@@ -1,0 +1,14 @@
+torch>=2.2
+torchvision>=0.17
+numpy
+pillow
+opencv-python-headless
+imagehash
+scikit-learn
+pandas
+tqdm
+httpx
+remotezip
+onnx
+onnxruntime
+onnxscript

@@ -1,0 +1,106 @@
+{
+  "model": "mobilenet_v3_large",
+  "evaluated_on": "test_field",
+  "runs": {
+    "clean_taps": [
+      {
+        "n_taps": 0,
+        "noise": 0.0,
+        "accuracy": 0.8908872901678657,
+        "macro_f1": 0.8316160540275268,
+        "tier3_recall": 0.9630872483221476,
+        "false_alarm_rate": 0.05202312138728324
+      },
+      {
+        "n_taps": 25,
+        "noise": 0.0,
+        "accuracy": 0.8878896882494005,
+        "macro_f1": 0.8361049445249469,
+        "tier3_recall": 0.9563758389261745,
+        "false_alarm_rate": 0.04431599229287091
+      },
+      {
+        "n_taps": 50,
+        "noise": 0.0,
+        "accuracy": 0.8872901678657075,
+        "macro_f1": 0.8269180006885158,
+        "tier3_recall": 0.9630872483221476,
+        "false_alarm_rate": 0.052986512524084775
+      },
+      {
+        "n_taps": 100,
+        "noise": 0.0,
+        "accuracy": 0.895083932853717,
+        "macro_f1": 0.8378952408429023,
+        "tier3_recall": 0.9496644295302014,
+        "false_alarm_rate": 0.03468208092485549
+      },
+      {
+        "n_taps": 200,
+        "noise": 0.0,
+        "accuracy": 0.8914868105515588,
+        "macro_f1": 0.8427635406696128,
+        "tier3_recall": 0.9630872483221476,
+        "false_alarm_rate": 0.05009633911368015
+      },
+      {
+        "n_taps": 400,
+        "noise": 0.0,
+        "accuracy": 0.8926858513189448,
+        "macro_f1": 0.8442130866588714,
+        "tier3_recall": 0.9630872483221476,
+        "false_alarm_rate": 0.05394990366088632
+      }
+    ],
+    "10pct_wrong_taps": [
+      {
+        "n_taps": 0,
+        "noise": 0.1,
+        "accuracy": 0.8908872901678657,
+        "macro_f1": 0.8316160540275268,
+        "tier3_recall": 0.9630872483221476,
+        "false_alarm_rate": 0.05202312138728324
+      },
+      {
+        "n_taps": 25,
+        "noise": 0.1,
+        "accuracy": 0.8920863309352518,
+        "macro_f1": 0.8366724444727138,
+        "tier3_recall": 0.9496644295302014,
+        "false_alarm_rate": 0.03757225433526012
+      },
+      {
+        "n_taps": 50,
+        "noise": 0.1,
+        "accuracy": 0.89568345323741,
+        "macro_f1": 0.8439431551279741,
+        "tier3_recall": 0.959731543624161,
+        "false_alarm_rate": 0.05202312138728324
+      },
+      {
+        "n_taps": 100,
+        "noise": 0.1,
+        "accuracy": 0.8866906474820144,
+        "macro_f1": 0.8321280218886632,
+        "tier3_recall": 0.9563758389261745,
+        "false_alarm_rate": 0.04720616570327553
+      },
+      {
+        "n_taps": 200,
+        "noise": 0.1,
+        "accuracy": 0.8932853717026379,
+        "macro_f1": 0.8414977236031924,
+        "tier3_recall": 0.9630872483221476,
+        "false_alarm_rate": 0.05202312138728324
+      },
+      {
+        "n_taps": 400,
+        "noise": 0.1,
+        "accuracy": 0.8986810551558753,
+        "macro_f1": 0.8328139381970201,
+        "tier3_recall": 0.9664429530201343,
+        "false_alarm_rate": 0.06358381502890173
+      }
+    ]
+  }
+}
