@@ -28,21 +28,42 @@ SPD/
 └── artifacts/               generated: trained models, probabilities, reports, Grad-CAM gallery
 ```
 
-## Quick start (model already trained and packaged)
+## Setup from scratch (after `git clone`)
+
+**You need:** Git, Python 3.11+, Node.js 18+. A GPU is only needed if you re-train; running the app works on CPU.
 
 ```bash
-# 1. backend  (Python 3.11)
-python -m venv .venv && .venv/Scripts/activate        # macOS/Linux: source .venv/bin/activate
-pip install -r backend/requirements.txt
-cd backend && uvicorn app.main:app --port 8000        # API docs: http://localhost:8000/docs
+# 1. get the code
+git clone <your-repo-url> wildguard && cd wildguard
 
-# 2. frontend (Node 18+) — in another terminal
-cd frontend && npm install && npm run dev             # http://localhost:5173
+# 2. backend  (Terminal 1)
+python -m venv .venv
+.venv\Scriptsctivate            # Windows      |  macOS/Linux: source .venv/bin/activate
+pip install -r backend/requirements.txt
+cp backend/.env.example backend/.env       # optional: edit values (Windows: copy ...)
+cd backend
+uvicorn app.main:app --port 8000           # API docs: http://localhost:8000/docs
+
+# 3. frontend (Terminal 2)
+cd frontend
+cp .env.example .env                       # points the dev server at the backend
+npm install
+npm run dev                                # open http://localhost:5173
 ```
 
-Open the app → **Live Detect** → drop an animal photo. Watch the alert appear in **Farmer's Phone**, tap *Wrong* to see Tap-to-Teach, and check **Model Lab** for the evidence.
+Check it works: `http://localhost:8000/api/health` should return `{"status":"ok", ...}`.
+The trained model is included (`backend/models/model.pt`), so no training is needed to run the app.
+First start creates a local SQLite database with 5 demo farms in `backend/data/`.
 
-Configuration lives in `backend/.env` and `frontend/.env` (templates: `.env.example` next to each; the defaults already work for a local demo). To get real Telegram delivery, put your bot token in `TELEGRAM_BOT_TOKEN` and set a farm's `telegram_chat_id`; without them messages show as a simulated chat. `.env` is git-ignored — never commit real tokens.
+**Try it:** open **Live Detect**, pick a farm, drop an animal photo. Watch the alert arrive in **Farmer's Phone**, tap *Wrong* on a RED alert to see the Tap-to-Teach safety guard, and open **Model Lab** for the evidence.
+
+**Not in git (by design):** the photo album `ANIMALS/`, generated `data/`, and large training outputs in `artifacts/`. To re-train you must put the album back at `ANIMALS/Animals/` and follow the steps below.
+
+**Troubleshooting**
+- *"Cannot reach the backend"* banner in the app → backend not running, or `VITE_BACKEND_URL` in `frontend/.env` is wrong.
+- Port 8000 busy → run uvicorn with `--port 8001` and set `VITE_BACKEND_URL=http://127.0.0.1:8001` (restart `npm run dev`).
+- Slow first request → the model is loading; later requests are fast. Without a GPU, a prediction takes about 1 s.
+- Optional real Telegram delivery: set `TELEGRAM_BOT_TOKEN` in `backend/.env` and a farm's `telegram_chat_id`. Without it, messages show in the simulated phone.
 
 ## Re-running the ML pipeline
 
