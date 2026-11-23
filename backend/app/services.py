@@ -14,9 +14,9 @@ TIER_OF_COLOUR = {"GREEN": 0, "YELLOW": 1, "ORANGE": 2, "RED": 3}
 
 
 # ------------------------------------------------------------------ messaging
-def _telegram_send(chat_id: str, text: str, photo_path: str | None) -> bool:
+def _telegram_send(chat_id: str, text: str, photo_path: str | None) -> tuple[bool, str | None]:
     if not (config.TELEGRAM_BOT_TOKEN and chat_id):
-        return False
+        return False, "Telegram is not configured for this farm"
     base = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}"
     markup = '{"inline_keyboard":[[{"text":"✅ Correct","callback_data":"ok"},{"text":"❌ Wrong","callback_data":"wrong"}]]}'
     try:
@@ -26,18 +26,42 @@ def _telegram_send(chat_id: str, text: str, photo_path: str | None) -> bool:
                                files={"photo": f}, timeout=15)
         else:
             r = httpx.post(f"{base}/sendMessage", data={"chat_id": chat_id, "text": text}, timeout=15)
-        return r.status_code == 200
-    except httpx.HTTPError:
-        return False
+        if r.is_success:
+            return True, None
+        return False, f"Telegram returned HTTP {r.status_code}"
+    except httpx.HTTPError as exc:
+        return False, f"Telegram request failed ({type(exc).__name__})"
 
 
 def queue_message(c, *, farm: dict, alert_id: int, kind: str, colour: str, text: str, image_file: str | None):
-    delivered = _telegram_send(farm.get("telegram_chat_id") or "", text, str(config.UPLOAD_DIR / image_file) if image_file else None)
+    chat_id = farm.get("telegram_chat_id") or ""
+    configured = bool(config.TELEGRAM_BOT_TOKEN and chat_id)
+    delivered, error = _telegram_send(
+        chat_id, text, str(config.UPLOAD_DIR / image_file) if image_file else None
+    ) if configured else (False, None)
     c.execute(
-        "INSERT INTO outbox(created_at,farm_id,alert_id,kind,language,colour,text,image_file,delivered,channel) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO outbox(created_at,farm_id,alert_id,kind,language,colour,text,image_file,delivered,channel,attempts,last_error) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         (db.now(), farm["id"], alert_id, kind, farm["language"], colour, text, image_file, int(delivered),
-         "telegram" if delivered else "simulated"),
+         "telegram" if delivered else ("telegram_failed" if configured else "simulated"),
+         int(configured), error),
     )
+
+
+def retry_outbox(c, message: dict, farm: dict) -> dict:
+    chat_id = farm.get("telegram_chat_id") or ""
+    delivered, error = _telegram_send(
+        chat_id,
+        message["text"],
+        str(config.UPLOAD_DIR / message["image_file"]) if message.get("image_file") else None,
+    )
+    attempts = message.get("attempts", 0) + 1
+    channel = "telegram" if delivered else "telegram_failed"
+    c.execute(
+        "UPDATE outbox SET delivered=?,channel=?,attempts=?,last_error=? WHERE id=?",
+        (int(delivered), channel, attempts, error, message["id"]),
+    )
+    return {"id": message["id"], "delivered": delivered, "channel": channel, "attempts": attempts, "error": error}
 
 
 # ------------------------------------------------------------------ alerts
@@ -66,14 +90,15 @@ def raise_alert(c, farm: dict, pred: dict, source: str = "camera") -> dict | Non
         return None
     lang = farm["language"]
     box = box_from_cam(pred["cam"])
-    image_file = save_image(pred["image"], "cap")
-    heat_file = save_image(render_heatmap(pred["image"], pred["cam"], box), "heat")
+    store_image = config.STORE_IMAGES and bool(farm.get("image_consent", 0))
+    image_file = save_image(pred["image"], "cap") if store_image else None
+    heat_file = save_image(render_heatmap(pred["image"], pred["cam"], box), "heat") if store_image else None
     text = i18n.alert_text(pred["colour"], species, lang)
     cur = c.execute(
-        "INSERT INTO alerts(farm_id,created_at,species,tier,colour,confidence,probs,image_file,heatmap_file,box,message,language,source) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO alerts(farm_id,created_at,species,tier,colour,confidence,probs,image_file,heatmap_file,box,message,language,source,uncertain) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (farm["id"], db.now(), species, tier, pred["colour"], pred["confidence"], db.dumps(pred["probs"]),
-         image_file, heat_file, db.dumps(box), text, lang, source),
+         image_file, heat_file, db.dumps(box), text, lang, source, int(pred.get("uncertain", False))),
     )
     alert_id = cur.lastrowid
     queue_message(c, farm=farm, alert_id=alert_id, kind="alert", colour=pred["colour"], text=text, image_file=heat_file)

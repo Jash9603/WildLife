@@ -1,23 +1,19 @@
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, UploadFile
 
 from .. import db, i18n, services
-from ..inference import box_from_cam, get_engine
+from ..inference import box_from_cam, get_engine, is_uncertain
+from ..uploads import read_image_upload
 from .farms import get_farm
 
 router = APIRouter(tags=["predict"])
-MAX_BYTES = 10 * 1024 * 1024
 
 
 @router.post("/predict")
 async def predict(image: UploadFile = File(...), farm_id: int = Form(...), raise_alert: bool = Form(True)):
     """Camera/dashboard uploads a frame -> species, tier, colour, Grad-CAM box, and (if not GREEN) an alert."""
-    data = await image.read()
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, "image too large (max 10 MB)")
-    try:
-        pred = get_engine().predict(data)
-    except Exception as exc:  # noqa: BLE001 - PIL raises many types for bad files
-        raise HTTPException(400, f"could not read image: {exc}") from exc
+    data, _ = await read_image_upload(image)
+    pred = get_engine().predict(data)
+    pred["uncertain"] = is_uncertain(pred["top5"])
 
     with db.conn() as c:
         farm = get_farm(c, farm_id)
@@ -31,6 +27,8 @@ async def predict(image: UploadFile = File(...), farm_id: int = Form(...), raise
         "tier": pred["tier"],
         "colour": pred["colour"],
         "confidence": pred["confidence"],
+        "uncertain": pred["uncertain"],
+        "uncertainty_reason": "Low confidence or close competing predictions; verify before acting." if pred["uncertain"] else None,
         "tier_scores": pred["tier_scores"],
         "top5": pred["top5"],
         "box": box,

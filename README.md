@@ -38,24 +38,29 @@ git clone <your-repo-url> wildguard && cd wildguard
 
 # 2. backend  (Terminal 1)
 python -m venv .venv
-.venv\Scriptsctivate            # Windows      |  macOS/Linux: source .venv/bin/activate
+.venv\Scripts\Activate.ps1       # Windows PowerShell
+# macOS/Linux: source .venv/bin/activate
 pip install -r backend/requirements.txt
-cp backend/.env.example backend/.env       # optional: edit values (Windows: copy ...)
+Copy-Item backend\.env.example backend\.env
+# Image retention is off by default; set WILDGUARD_STORE_IMAGES=true only with consent.
 cd backend
 uvicorn app.main:app --port 8000           # API docs: http://localhost:8000/docs
 
 # 3. frontend (Terminal 2)
 cd frontend
-cp .env.example .env                       # points the dev server at the backend
+Copy-Item .env.example .env                 # points the dev server at the backend
 npm install
 npm run dev                                # open http://localhost:5173
 ```
 
-Check it works: `http://localhost:8000/api/health` should return `{"status":"ok", ...}`.
 The trained model is included (`backend/models/model.pt`), so no training is needed to run the app.
 First start creates a local SQLite database with 5 demo farms in `backend/data/`.
 
 **Try it:** open **Live Detect**, pick a farm, drop an animal photo. Watch the alert arrive in **Farmer's Phone**, tap *Wrong* on a RED alert to see the Tap-to-Teach safety guard, and open **Model Lab** for the evidence.
+
+**Pilot Operations:** check simulated camera heartbeats, manage per-farm image consent, acknowledge/resolve incidents, and review historical alert/sighting activity by farm and month. Uncertain predictions are flagged for human verification without lowering the alert tier. The app shell works offline, and manually entered sightings queue locally until the connection returns.
+
+Hardware heartbeats are simulated; SMS/WhatsApp are previews, not live integrations. Telegram can be enabled separately. Historical activity is not a wildlife forecast. Keep the unauthenticated API on localhost or a trusted private network; add authentication and HTTPS before internet exposure.
 
 **Not in git (by design):** the photo album `ANIMALS/`, generated `data/`, and large training outputs in `artifacts/`. To re-train you must put the album back at `ANIMALS/Animals/` and follow the steps below.
 
@@ -64,6 +69,10 @@ First start creates a local SQLite database with 5 demo farms in `backend/data/`
 - Port 8000 busy → run uvicorn with `--port 8001` and set `VITE_BACKEND_URL=http://127.0.0.1:8001` (restart `npm run dev`).
 - Slow first request → the model is loading; later requests are fast. Without a GPU, a prediction takes about 1 s.
 - Optional real Telegram delivery: set `TELEGRAM_BOT_TOKEN` in `backend/.env` and a farm's `telegram_chat_id`. Without it, messages show in the simulated phone.
+- Failed Telegram sends are shown in **Farmer's Phone** and can be retried after fixing the configuration.
+- Images are not stored by default. To retain alert and sighting images for an explicitly consented pilot, set `WILDGUARD_STORE_IMAGES=true`. Generated media older than `WILDGUARD_IMAGE_RETENTION_DAYS` (30 by default) is removed at backend startup and cleared from database references.
+
+The shared token is a lightweight control for a supervised pilot, not user accounts or per-farm authorization. Keep the service on a trusted network; use HTTPS and a stronger identity/access system before exposing it beyond that network.
 
 ## Re-running the ML pipeline
 
@@ -87,11 +96,13 @@ python scripts/06_package_for_backend.py --model <winner>
 | `POST /api/alerts/{id}/feedback` | Tap-to-Teach (with Tier-3 safety guard) |
 | `GET /api/feedback`, `POST /api/feedback/{id}/review`, `GET /api/feedback/export` | expert review queue, retraining export |
 | `GET /api/outbox` | messages "sent" to farmers (WhatsApp/Telegram style) |
+| `POST /api/outbox/{id}/retry` | retry a failed Telegram delivery |
 | `GET /api/circles/{id}/summary`, `POST /api/sightings` | Village Alert Circle |
 | `GET /api/stats`, `GET /api/reports` | dashboard numbers, ML evidence |
 
 ## Tests
 
 ```bash
-cd backend && python -m pytest -q tests
+Set-Location backend
+python -m pytest -q tests
 ```

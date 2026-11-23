@@ -13,6 +13,10 @@ DB_PATH = DATA_DIR / "wildguard.db"
 # Optional real messaging. Without these the system still works: messages land in the
 # "outbox" table and the dashboard shows them as a phone-style preview.
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+STORE_IMAGES = os.getenv("WILDGUARD_STORE_IMAGES", "false").strip().lower() in {"1", "true", "yes", "on"}
+IMAGE_RETENTION_DAYS = int(os.getenv("WILDGUARD_IMAGE_RETENTION_DAYS", "30"))
+if IMAGE_RETENTION_DAYS < 1:
+    raise ValueError("WILDGUARD_IMAGE_RETENTION_DAYS must be at least 1")
 
 # Alerts for the same farm + same tier within this window are merged (stops 40 pings for one animal).
 COOLDOWN_SECONDS = int(os.getenv("WILDGUARD_COOLDOWN_SECONDS", "0"))  # 0 = off by default for demos

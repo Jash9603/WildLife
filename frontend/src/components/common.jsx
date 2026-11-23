@@ -30,10 +30,15 @@ export function BoxedImage({ file, box, alt = '' }) {
   const b = typeof box === 'string' ? JSON.parse(box || 'null') : box
   return (
     <span className="imgbox">
-      <img src={fileUrl(file)} alt={alt} />
+      <ProtectedImage file={file} alt={alt} />
       {b && <span className="box" style={{ left: `${b[0] * 100}%`, top: `${b[1] * 100}%`, width: `${(b[2] - b[0]) * 100}%`, height: `${(b[3] - b[1]) * 100}%` }} />}
     </span>
   )
+}
+
+export function ProtectedImage({ file, url, ...props }) {
+  if (!file && !url) return <span className="muted small">Image not retained</span>
+  return <img src={url || fileUrl(file)} {...props} />
 }
 
 /** Speak the alert in the farmer's language using the browser's built-in voices (no cost, works offline on most phones). */

@@ -1,9 +1,7 @@
 """Village Alert Circle: shared messages, manual sightings, weekly hotspot summary."""
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from PIL import Image
-import io
-
-from .. import db, i18n, services
+from .. import config, db, i18n, services
+from ..uploads import read_image_upload
 
 router = APIRouter(tags=["village-circle"])
 
@@ -25,11 +23,35 @@ def outbox(farm_id: int | None = None, circle_id: int | None = None, limit: int 
         return db.rows(c, sql, args)
 
 
+@router.post("/outbox/{outbox_id}/retry")
+def retry_outbox(outbox_id: int):
+    with db.conn() as c:
+        rows = db.rows(
+            c,
+            "SELECT o.*, f.telegram_chat_id, f.language FROM outbox o JOIN farms f ON f.id=o.farm_id WHERE o.id=?",
+            (outbox_id,),
+        )
+        if not rows:
+            raise HTTPException(404, "outbox message not found")
+        message = rows[0]
+        if message["delivered"]:
+            return {"id": outbox_id, "delivered": True, "channel": message["channel"], "attempts": message["attempts"]}
+        if message["channel"] != "telegram_failed":
+            raise HTTPException(409, "only failed Telegram messages can be retried")
+        if not config.TELEGRAM_BOT_TOKEN or not message["telegram_chat_id"]:
+            raise HTTPException(409, "configure Telegram and this farm's chat ID before retrying")
+        return services.retry_outbox(c, message, message)
+
+
 @router.post("/sightings", status_code=201)
 async def post_sighting(farm_id: int = Form(...), species: str = Form(...), note: str = Form(""),
-                        image: UploadFile | None = File(None)):
+                        image: UploadFile | None = File(None), client_id: str | None = Form(None)):
     """A farmer without a camera posts what they saw; it feeds the same map and notifies the circle."""
     with db.conn() as c:
+        if client_id:
+            existing = db.rows(c, "SELECT id FROM sightings WHERE client_id=?", (client_id,))
+            if existing:
+                return {"id": existing[0]["id"], "duplicate": True}
         farm = db.rows(c, "SELECT * FROM farms WHERE id=?", (farm_id,))
         if not farm:
             raise HTTPException(404, "farm not found")
@@ -37,10 +59,14 @@ async def post_sighting(farm_id: int = Form(...), species: str = Form(...), note
         if species not in i18n.SPECIES:
             raise HTTPException(422, "unknown species")
         image_file = None
-        if image is not None and species != "person":
-            image_file = services.save_image(Image.open(io.BytesIO(await image.read())), "sight")
-        cur = c.execute("INSERT INTO sightings(farm_id,created_at,species,note,image_file,lat,lon) VALUES (?,?,?,?,?,?,?)",
-                        (farm_id, db.now(), species, note, image_file, farm["lat"], farm["lon"]))
+        if image is not None:
+            _, image_data = await read_image_upload(image)
+            if species != "person" and config.STORE_IMAGES and farm.get("image_consent", 0):
+                image_file = services.save_image(image_data, "sight")
+        cur = c.execute(
+            "INSERT INTO sightings(farm_id,created_at,species,note,image_file,lat,lon,client_id) VALUES (?,?,?,?,?,?,?,?)",
+            (farm_id, db.now(), species, note, image_file, farm["lat"], farm["lon"], client_id),
+        )
         if farm["circle_id"]:
             for n in db.rows(c, "SELECT * FROM farms WHERE circle_id=? AND id!=?", (farm["circle_id"], farm_id)):
                 services.queue_message(c, farm=n, alert_id=None, kind="circle", colour="YELLOW",

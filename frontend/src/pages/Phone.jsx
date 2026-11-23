@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, fileUrl } from '../api'
-import { SpeciesMenu, speak, when } from '../components/common.jsx'
+import { api } from '../api'
+import { ProtectedImage, SpeciesMenu, speak, when } from '../components/common.jsx'
 
 /** What the farmer actually sees: a WhatsApp/Telegram-style chat with colour circle, photo, text, voice and two big buttons. */
 export default function Phone({ meta, farms }) {
@@ -8,6 +8,7 @@ export default function Phone({ meta, farms }) {
   const [msgs, setMsgs] = useState([])
   const [tapped, setTapped] = useState({})
   const [picking, setPicking] = useState(null)
+  const [retryErrors, setRetryErrors] = useState({})
   const farm = farms.find((f) => f.id === Number(farmId))
 
   const load = () => api.outbox(`farm_id=${farmId}&limit=30`).then(setMsgs)
@@ -17,6 +18,16 @@ export default function Phone({ meta, farms }) {
     const r = await api.feedback(m.alert_id, verdict, species)
     setTapped((t) => ({ ...t, [m.id]: r }))
     setPicking(null)
+  }
+
+  async function retry(m) {
+    try {
+      await api.retryOutbox(m.id)
+      setRetryErrors((errors) => ({ ...errors, [m.id]: '' }))
+      load()
+    } catch (e) {
+      setRetryErrors((errors) => ({ ...errors, [m.id]: e.message }))
+    }
   }
 
   return (
@@ -37,7 +48,7 @@ export default function Phone({ meta, farms }) {
             const t = tapped[m.id]
             return (
               <div key={m.id} className={`msg ${m.kind === 'circle' ? 'circle-msg' : ''}`}>
-                {m.image_file && <img src={fileUrl(m.image_file)} alt="" />}
+                {m.image_file && <ProtectedImage file={m.image_file} alt="" />}
                 <span className={`circle ${m.colour}`} />
                 <b>{m.kind === 'circle' ? 'Village Circle' : m.colour}</b>
                 <div style={{ margin: '4px 0' }}>{m.text}</div>
@@ -47,6 +58,13 @@ export default function Phone({ meta, farms }) {
                 )}
                 {picking === m.id && <SpeciesMenu meta={meta} onPick={(s) => tap(m, 'wrong', s)} />}
                 {t && <div className="small" style={{ marginTop: 6, color: 'var(--brand)' }}>Thanks! {t.status === 'needs_review' ? 'An expert will check this one.' : 'Saved to teach the model.'}</div>}
+                {m.channel === 'telegram_failed' && (
+                  <div className="small banner error">
+                    Delivery failed: {m.last_error || 'unknown error'}
+                    <button className="btn small" onClick={() => retry(m)}>Retry Telegram</button>
+                    {retryErrors[m.id] && <div role="alert">{retryErrors[m.id]}</div>}
+                  </div>
+                )}
                 <div className="meta"><span>{m.channel}</span><span>{when(m.created_at)}</span></div>
               </div>
             )

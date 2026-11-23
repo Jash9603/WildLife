@@ -12,12 +12,15 @@ from fastapi.staticfiles import StaticFiles
 
 from . import config, db
 from .inference import get_engine
-from .routers import alerts, circles, farms, feedback, meta, predict, stats
+from .routers import alerts, circles, farms, feedback, meta, pilot, predict, stats
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init()
+    removed_media = db.cleanup_media(config.IMAGE_RETENTION_DAYS)
+    if removed_media:
+        print(f"Removed {removed_media} expired uploaded image(s)")
     try:
         get_engine()  # load model once at start-up so the first request is fast
     except FileNotFoundError:
@@ -29,5 +32,5 @@ app = FastAPI(title="WildGuard API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/files", StaticFiles(directory=config.UPLOAD_DIR), name="files")
 
-for r in (meta, farms, predict, alerts, feedback, circles, stats):
+for r in (meta, farms, predict, alerts, feedback, circles, pilot, stats):
     app.include_router(r.router, prefix="/api")

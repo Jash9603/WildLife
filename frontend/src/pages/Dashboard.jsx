@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, fileUrl } from '../api'
-import { Bars, Pill, nice, when } from '../components/common.jsx'
+import { api } from '../api'
+import { Bars, Pill, ProtectedImage, nice, when } from '../components/common.jsx'
 
 const COLOURS = { RED: 'var(--RED)', ORANGE: 'var(--ORANGE)', YELLOW: 'var(--YELLOW)' }
 
@@ -29,6 +29,9 @@ export default function Dashboard({ meta, go }) {
         <div className="card stat"><b>{stats.feedback.accepted ?? 0}</b><span>taps used for retraining</span></div>
         <div className="card stat"><b>{stats.feedback.needs_review ?? 0}</b><span>taps awaiting expert review</span></div>
         <div className="card stat"><b>{stats.farms}</b><span>farms connected</span></div>
+        <div className="card stat"><b>{stats.devices_online}/{stats.devices_total}</b><span>demo cameras online</span></div>
+        <div className="card stat"><b>{stats.unresolved_incidents}</b><span>unresolved incidents</span></div>
+        <div className="card stat"><b>{pct(stats.delivery_failure_rate)}</b><span>Telegram delivery failures</span></div>
       </div>
 
       <div className="grid g2" style={{ marginTop: 16 }}>
@@ -52,7 +55,7 @@ export default function Dashboard({ meta, go }) {
         {alerts.length === 0 && <p className="muted">No alerts yet.</p>}
         {alerts.map((a) => (
           <div className="alert-item" key={a.id}>
-            <img src={fileUrl(a.heatmap_file || a.image_file)} alt="" />
+            <ProtectedImage file={a.heatmap_file || a.image_file} alt="" />
             <div>
               <Pill colour={a.colour} /> <b>{meta.species_names[a.species].en}</b> <span className="muted small">· {(a.confidence * 100).toFixed(0)}% · {a.farm_name}</span>
               <div className="small muted">{a.message}</div>
