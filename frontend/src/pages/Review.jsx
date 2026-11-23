@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, fileUrl } from '../api'
-import { Pill, when } from '../components/common.jsx'
+import { api } from '../api'
+import { Pill, ProtectedImage, when } from '../components/common.jsx'
 
 const STATUS_COLOUR = { accepted: 'GREEN', needs_review: 'ORANGE', rejected: 'RED' }
 
@@ -18,7 +18,7 @@ export default function Review({ meta }) {
   return (
     <>
       <h1>Tap-to-Teach</h1>
-      <p className="sub">Every <b>Correct</b> / <b>Wrong</b> tap becomes a labelled real-farm photo. Safety guard: a single tap can never lower a RED (Tier 3) alarm — those taps wait here for an expert. Accepted taps are exported for the next retraining round.</p>
+      <p className="sub">Every <b>Correct</b> / <b>Wrong</b> tap becomes a label for review. The associated photo is available only when image storage is enabled. Safety guard: a single tap can never lower a RED (Tier 3) alarm — those taps wait here for an expert. Accepted taps are exported for the next retraining round.</p>
       <div className="row" style={{ marginBottom: 14 }}>
         {['needs_review', 'accepted', 'rejected', ''].map((s) => (
           <button key={s} className={`btn small ${filter === s ? '' : 'ghost'}`} onClick={() => setFilter(s)}>{s || 'all'}</button>
@@ -28,7 +28,7 @@ export default function Review({ meta }) {
         {rows.length === 0 && <p className="muted">Nothing here.</p>}
         {rows.map((r) => (
           <div className="alert-item" key={r.id}>
-            {r.heatmap_file ? <img src={fileUrl(r.heatmap_file)} alt="" /> : <div className="muted small">image removed</div>}
+            {r.heatmap_file ? <ProtectedImage file={r.heatmap_file} alt="" /> : <div className="muted small">image not stored or removed</div>}
             <div>
               <Pill colour={STATUS_COLOUR[r.status]} /> <b>Model said {meta.species_names[r.predicted_species].en}</b>
               {r.verdict === 'wrong' ? <> → farmer says <b>{r.corrected_species === 'other' ? 'other / unknown' : meta.species_names[r.corrected_species]?.en}</b></> : ' → farmer confirmed'}

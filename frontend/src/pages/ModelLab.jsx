@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Bars, nice } from '../components/common.jsx'
+import { Bars, ProtectedImage, nice } from '../components/common.jsx'
 
 const pct = (v, d = 1) => (v == null ? '—' : `${(v * 100).toFixed(d)}%`)
 
@@ -108,7 +108,7 @@ export default function ModelLab({ meta }) {
       <div className="card gallery" style={{ marginTop: 16 }}>
         <h2>Grad-CAM gallery</h2>
         <p className="small muted">Left: photo · right: what the model focused on (red = most important).</p>
-        <img src="/api/reports/gradcam" alt="" onError={(e) => (e.target.style.display = 'none')} />
+        <ProtectedImage url="/api/reports/gradcam" alt="" />
       </div>
     </>
   )

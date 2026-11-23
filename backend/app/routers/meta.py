@@ -30,6 +30,10 @@ def meta():
         "voice_locale": i18n.VOICE_LOCALE,
         "species_names": i18n.SPECIES,
         "response_en": i18n.RESPONSE_EN,
+        "image_storage_enabled": config.STORE_IMAGES,
+        "live_telegram_enabled": bool(config.TELEGRAM_BOT_TOKEN),
+        "sms_enabled": False,
+        "whatsapp_enabled": False,
     }
 
 

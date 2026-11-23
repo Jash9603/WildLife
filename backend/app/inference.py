@@ -16,6 +16,17 @@ from torchvision import transforms as T
 from .config import MODEL_DIR
 
 COLOUR = {0: "GREEN", 1: "YELLOW", 2: "ORANGE", 3: "RED"}
+UNCERTAINTY_MIN_TOP_PROB = 0.55
+UNCERTAINTY_MIN_MARGIN = 0.12
+
+
+def is_uncertain(top5: list[dict]) -> bool:
+    if len(top5) < 2:
+        return True
+    return (
+        top5[0]["prob"] < UNCERTAINTY_MIN_TOP_PROB
+        or top5[0]["prob"] - top5[1]["prob"] < UNCERTAINTY_MIN_MARGIN
+    )
 
 
 def _build(name: str, n: int) -> nn.Module:

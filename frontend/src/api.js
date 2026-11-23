@@ -4,7 +4,9 @@ async function req(path, opts = {}) {
   if (!r.ok) {
     let msg = r.statusText
     try { msg = (await r.json()).detail || msg } catch { /* not JSON */ }
-    throw new Error(msg)
+    const error = new Error(msg)
+    error.status = r.status
+    throw error
   }
   return r.json()
 }
@@ -20,6 +22,7 @@ export const api = {
   circles: () => req('/circles'),
   alerts: (params = '') => req(`/alerts?${params}`),
   ack: (id) => req(`/alerts/${id}/ack`, { method: 'POST' }),
+  resolve: (id) => req(`/alerts/${id}/resolve`, { method: 'POST' }),
   predict: (file, farmId) => {
     const fd = new FormData()
     fd.append('image', file)
@@ -30,13 +33,21 @@ export const api = {
   feedbackList: (status = '') => req(`/feedback${status ? `?status=${status}` : ''}`),
   review: (id, decision, final_species) => req(`/feedback/${id}/review`, json({ decision, final_species })),
   outbox: (params = '') => req(`/outbox?${params}`),
+  retryOutbox: (id) => req(`/outbox/${id}/retry`, { method: 'POST' }),
   summary: (circleId, days = 7) => req(`/circles/${circleId}/summary?days=${days}`),
+  devices: () => req('/devices'),
+  heartbeat: (id, battery_percent, signal_percent) => req(`/devices/${id}/heartbeat`, json({ battery_percent, signal_percent })),
+  setImageConsent: (farmId, enabled) => req(`/farms/${farmId}/image-consent`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }),
+  }),
+  risk: (circleId, days = 30) => req(`/risk?${circleId ? `circle_id=${circleId}&` : ''}days=${days}`),
   sightings: () => req('/sightings'),
-  postSighting: (farmId, species, note) => {
+  postSighting: (farmId, species, note, clientId) => {
     const fd = new FormData()
     fd.append('farm_id', farmId)
     fd.append('species', species)
     fd.append('note', note)
+    if (clientId) fd.append('client_id', clientId)
     return req('/sightings', { method: 'POST', body: fd })
   },
 }

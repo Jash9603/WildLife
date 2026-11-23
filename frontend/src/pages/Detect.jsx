@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { api, fileUrl } from '../api'
-import { BoxedImage, Bars, Pill, SpeciesMenu, nice, speak } from '../components/common.jsx'
+import { api } from '../api'
+import { BoxedImage, Bars, Pill, ProtectedImage, SpeciesMenu, nice, speak } from '../components/common.jsx'
 
 export default function Detect({ meta, farms }) {
   const [farmId, setFarmId] = useState(farms[0]?.id ?? 1)
@@ -53,10 +53,11 @@ export default function Detect({ meta, farms }) {
           <div className="card">
             <h3>{res.alert ? 'Grad-CAM box: where the model looked' : 'Your photo'}</h3>
             {res.alert ? <BoxedImage file={res.alert.heatmap_file} box={res.box} /> : <img src={preview} alt="" style={{ width: '100%', borderRadius: 12 }} />}
-            {res.alert && <details style={{ marginTop: 10 }}><summary className="small muted">Show original</summary><img src={fileUrl(res.alert.image_file)} alt="" style={{ width: '100%', borderRadius: 12, marginTop: 8 }} /></details>}
+            {res.alert && <details style={{ marginTop: 10 }}><summary className="small muted">Show original</summary><ProtectedImage file={res.alert.image_file} alt="" style={{ width: '100%', borderRadius: 12, marginTop: 8 }} /></details>}
           </div>
 
           <div className="card">
+            {res.uncertain && <div className="banner warn" role="status"><b>Uncertain prediction — verify before acting.</b><div>{res.uncertainty_reason} The alert tier is not reduced.</div></div>}
             <div className="row" style={{ gap: 18, alignItems: 'center' }}>
               <div className={`bigcircle ${res.colour}`}>{res.colour}</div>
               <div>

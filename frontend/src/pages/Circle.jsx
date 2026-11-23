@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { Bars, nice, when } from '../components/common.jsx'
 
 const TIER_COLOUR = { 0: 'var(--GREEN)', 1: 'var(--YELLOW)', 2: 'var(--ORANGE)', 3: 'var(--RED)' }
+const QUEUE_KEY = 'wildguard-pending-sightings'
+
+function readQueue() {
+  try {
+    const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]')
+    return Array.isArray(queue) ? queue : []
+  } catch { return [] }
+}
 
 export default function Circle({ meta, farms }) {
   const [circles, setCircles] = useState([])
@@ -11,10 +19,33 @@ export default function Circle({ meta, farms }) {
   const [sightings, setSightings] = useState([])
   const [form, setForm] = useState({ farm: farms[0]?.id ?? 1, species: 'snake', note: '' })
   const [msg, setMsg] = useState(null)
+  const [pending, setPending] = useState(readQueue)
+  const flushing = useRef(false)
+  const [syncError, setSyncError] = useState('')
 
   useEffect(() => { api.circles().then((c) => { setCircles(c); setCid(c[0]?.id) }) }, [])
   const load = () => { if (cid) api.summary(cid).then(setSum); api.sightings().then(setSightings) }
   useEffect(load, [cid])
+  useEffect(() => { localStorage.setItem(QUEUE_KEY, JSON.stringify(pending)) }, [pending])
+
+  useEffect(() => {
+    async function flush() {
+      if (!navigator.onLine || flushing.current || pending.length === 0) return
+      flushing.current = true
+      try {
+        for (const item of pending) {
+          await api.postSighting(item.farm, item.species, item.note, item.id)
+          setPending((queue) => queue.filter((entry) => entry.id !== item.id))
+        }
+        setMsg('Queued sightings synced.'); setSyncError(''); load()
+      } catch (e) {
+        setSyncError(`Could not sync queued sightings yet: ${e.message}`)
+      } finally { flushing.current = false }
+    }
+    window.addEventListener('online', flush)
+    flush()
+    return () => window.removeEventListener('online', flush)
+  }, [pending])
 
   const members = farms.filter((f) => f.circle_id === cid)
   const lats = members.map((m) => m.lat), lons = members.map((m) => m.lon)
@@ -24,8 +55,26 @@ export default function Circle({ meta, farms }) {
   }
 
   async function post() {
-    await api.postSighting(form.farm, form.species, form.note)
-    setMsg('Sighting shared with the circle.'); setForm({ ...form, note: '' }); load()
+    const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`
+    const item = { id, farm: Number(form.farm), species: form.species, note: form.note }
+    if (!navigator.onLine) {
+      setPending((queue) => [...queue, item])
+      setMsg('You are offline. Sighting saved on this device and will sync when connection returns.')
+      setForm({ ...form, note: '' })
+      return
+    }
+    try {
+      await api.postSighting(item.farm, item.species, item.note, item.id)
+      setMsg('Sighting shared with the circle.'); setForm({ ...form, note: '' }); load()
+    } catch (e) {
+      if (e.status) {
+        setMsg(`Could not share sighting: ${e.message}`)
+        return
+      }
+      setPending((queue) => [...queue, item])
+      setMsg('Connection lost. Sighting saved on this device and will sync when online.')
+      setForm({ ...form, note: '' })
+    }
   }
 
   return (
@@ -76,7 +125,9 @@ export default function Circle({ meta, farms }) {
             </select>
             <input type="text" placeholder="Note (optional) e.g. near the water tank" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
             <button className="btn" onClick={post}>Share with circle</button>
-            {msg && <div className="banner ok" style={{ margin: 0 }}>{msg}</div>}
+            {msg && <div className={`banner ${msg.startsWith('Could not') ? 'error' : 'ok'}`} style={{ margin: 0 }}>{msg}</div>}
+            {pending.length > 0 && <div className="banner warn" role="status">{pending.length} sighting(s) waiting on this device to sync.</div>}
+            {syncError && <div className="banner error" role="alert">{syncError}</div>}
           </div>
         </div>
         <div className="card">
