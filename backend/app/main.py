@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import config, db
 from .inference import get_engine
-from .routers import alerts, circles, farms, feedback, meta, pilot, predict, stats
+from .routers import alerts, circles, deterrents, farms, feedback, meta, pilot, predict, stats
 
 
 @asynccontextmanager
@@ -32,5 +32,5 @@ app = FastAPI(title="WildGuard API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/files", StaticFiles(directory=config.UPLOAD_DIR), name="files")
 
-for r in (meta, farms, predict, alerts, feedback, circles, pilot, stats):
+for r in (meta, farms, predict, alerts, feedback, circles, pilot, deterrents, stats):
     app.include_router(r.router, prefix="/api")

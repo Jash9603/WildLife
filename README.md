@@ -74,6 +74,16 @@ Hardware heartbeats are simulated; SMS/WhatsApp are previews, not live integrati
 
 The shared token is a lightweight control for a supervised pilot, not user accounts or per-farm authorization. Keep the service on a trusted network; use HTTPS and a stronger identity/access system before exposing it beyond that network.
 
+## Smart deterrent simulator
+
+Upload an image in **Live Detect**, then open its recommendation in **Pilot Operations**. A clear deer or hare detection can suggest a simulated sprinkler pulse. A clear bird detection can suggest a simulated speaker, with a separate test voice preview in the browser. Confirm crop-raiding birds or the detected animal and a clear area before starting. Snakes and other high-risk detections use remote warnings. Uncertain detections never start a simulation.
+
+Each farm uses an enabled demo controller with a recent heartbeat. Recommendations expire after 90 seconds, simulated speaker and sprinkler runs last up to three and five seconds respectively, and there is a one-minute cooldown per farm after a run. Operators can skip or stop a simulation. A new detection supersedes earlier pending or running actions for the same farm. Pilot Operations shows the resulting audit history. No hardware commands are sent.
+
+### Browser tests
+
+From the repository root, install frontend dependencies with `npm ci --prefix frontend` and install `pytest` and `playwright` in the backend Python environment. Run `python -m playwright install chromium`, or set `CHROMIUM_PATH` to an existing Chromium executable. From `backend/`, run `python -m pytest -q e2e`. The tests start their own local servers and temporary database.
+
 ## Re-running the ML pipeline
 
 ```bash

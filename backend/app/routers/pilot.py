@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import config, db
+from .. import config, db, deterrents
 
 router = APIRouter(tags=["pilot-operations"])
 
@@ -78,12 +78,8 @@ def list_devices():
             c,
             "SELECT d.*, f.name AS farm_name FROM devices d JOIN farms f ON f.id=d.farm_id ORDER BY d.id",
         )
-    now = datetime.now(timezone.utc)
     for device in devices:
-        last_seen = datetime.fromisoformat(device["last_seen"]) if device["last_seen"] else None
-        if last_seen and last_seen.tzinfo is None:
-            last_seen = last_seen.replace(tzinfo=timezone.utc)
-        device["status"] = "online" if last_seen and now - last_seen <= timedelta(minutes=10) else "offline"
+        device["status"] = "online" if deterrents.device_online(device["last_seen"]) else "offline"
     return devices
 
 

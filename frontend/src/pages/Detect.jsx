@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { api } from '../api'
 import { BoxedImage, Bars, Pill, ProtectedImage, SpeciesMenu, nice, speak } from '../components/common.jsx'
 
-export default function Detect({ meta, farms }) {
+export default function Detect({ meta, farms, go }) {
   const [farmId, setFarmId] = useState(farms[0]?.id ?? 1)
   const [preview, setPreview] = useState(null)
   const [res, setRes] = useState(null)
@@ -14,7 +14,7 @@ export default function Detect({ meta, farms }) {
   const farm = farms.find((f) => f.id === Number(farmId))
 
   async function run(file) {
-    if (!file) return
+    if (!file || busy) return
     setErr(null); setRes(null); setFb(null); setBusy(true)
     setPreview(URL.createObjectURL(file))
     try { setRes(await api.predict(file, farmId)) } catch (e) { setErr(e.message) }
@@ -32,7 +32,7 @@ export default function Detect({ meta, farms }) {
       <p className="sub">Simulates a farm camera: drop a photo (try a night / infrared / blurry one too). The model names the animal, rates the danger, draws where it looked, and writes the alert in the farmer's language.</p>
 
       <div className="row" style={{ marginBottom: 14 }}>
-        <label>Camera at: <select value={farmId} onChange={(e) => setFarmId(e.target.value)}>
+        <label>Camera at: <select value={farmId} disabled={busy} onChange={(e) => { setFarmId(e.target.value); setRes(null) }}>
           {farms.map((f) => <option key={f.id} value={f.id}>{f.name} — {meta.languages[f.language]}</option>)}
         </select></label>
       </div>
@@ -73,7 +73,17 @@ export default function Detect({ meta, farms }) {
                 <div style={{ fontSize: 17, margin: '6px 0' }}>{res.message}</div>
                 <button className="btn small ghost" onClick={() => speak(res.message, meta.voice_locale[farm.language]) || alert('Voice not supported in this browser')}>🔊 Play voice note</button>
               </div>
-            ) : <div className="banner ok" style={{ marginTop: 14 }}>No alert — nothing to worry about. The farmer is not disturbed.</div>}
+            ) : <div className="banner ok" style={{ marginTop: 14 }}>No wildlife alert sent.</div>}
+
+            {res.deterrent && (
+              <section className="banner" style={{ marginTop: 14 }} aria-label="Deterrent recommendation">
+                <b>Deterrent recommendation</b>
+                <p>{res.deterrent.reason}</p>
+                {res.deterrent.id && <button className="btn small ghost" onClick={() => go('operations')}>
+                  Review simulation in Pilot Operations
+                </button>}
+              </section>
+            )}
 
             <h3 style={{ marginTop: 16 }}>Tier scores (summed probability)</h3>
             <Bars max={1} items={Object.entries(res.tier_scores).map(([k, v]) => ({ label: k, value: v, display: `${(v * 100).toFixed(0)}%`, colour: `var(--${k})` }))} />

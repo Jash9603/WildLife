@@ -34,7 +34,17 @@ CREATE TABLE IF NOT EXISTS sightings (
 CREATE TABLE IF NOT EXISTS devices (
   id INTEGER PRIMARY KEY, farm_id INTEGER NOT NULL REFERENCES farms(id), name TEXT NOT NULL,
   last_seen TEXT, battery_percent REAL, signal_percent REAL, firmware TEXT DEFAULT 'demo',
+  deterrents_enabled INTEGER NOT NULL DEFAULT 1,
   UNIQUE(farm_id, name));
+CREATE TABLE IF NOT EXISTS deterrent_actions (
+  id INTEGER PRIMARY KEY,
+  farm_id INTEGER NOT NULL REFERENCES farms(id),
+  device_id INTEGER NOT NULL REFERENCES devices(id),
+  species TEXT NOT NULL, actuator TEXT NOT NULL, status TEXT NOT NULL,
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
+  started_at TEXT, ends_at TEXT, ended_at TEXT,
+  duration_seconds INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_deterrent_actions_farm ON deterrent_actions(farm_id, status);
 CREATE INDEX IF NOT EXISTS ix_alerts_farm ON alerts(farm_id, created_at);
 """
 
@@ -67,6 +77,7 @@ def init():
         migrations = {
             "farms": {"image_consent": "INTEGER NOT NULL DEFAULT 0"},
             "sightings": {"client_id": "TEXT"},
+            "devices": {"deterrents_enabled": "INTEGER NOT NULL DEFAULT 1"},
             "alerts": {
                 "status": "TEXT NOT NULL DEFAULT 'open'",
                 "resolved_at": "TEXT",

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, File, Form, UploadFile
 
-from .. import db, i18n, services
+from .. import db, deterrents, i18n, services
 from ..inference import box_from_cam, get_engine, is_uncertain
 from ..uploads import read_image_upload
 from .farms import get_farm
@@ -17,7 +17,10 @@ async def predict(image: UploadFile = File(...), farm_id: int = Form(...), raise
 
     with db.conn() as c:
         farm = get_farm(c, farm_id)
+        if raise_alert:
+            c.execute("BEGIN IMMEDIATE")
         alert = services.raise_alert(c, farm, pred) if raise_alert else None
+        deterrent = deterrents.recommend(c, farm_id, pred, record=raise_alert)
     box = box_from_cam(pred["cam"])
     lang = farm["language"]
     return {
@@ -35,4 +38,5 @@ async def predict(image: UploadFile = File(...), farm_id: int = Form(...), raise
         "response": i18n.RESPONSE_EN[pred["colour"]],
         "message": i18n.alert_text(pred["colour"], pred["species"], lang) if pred["tier"] else None,
         "alert": alert,
+        "deterrent": deterrent,
     }

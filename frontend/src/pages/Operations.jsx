@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Bars, Pill, when } from '../components/common.jsx'
+import DeterrentPanel from '../components/DeterrentPanel.jsx'
 
 export default function Operations({ meta, farms, setFarms }) {
   const [devices, setDevices] = useState([])
@@ -27,6 +28,16 @@ export default function Operations({ meta, farms, setFarms }) {
     setBusy((v) => ({ ...v, [`device-${device.id}`]: true }))
     try {
       await api.heartbeat(device.id, device.battery_percent ?? 100, device.signal_percent ?? 85)
+      await load()
+    } catch (e) { setError(e.message) } finally {
+      setBusy((v) => ({ ...v, [`device-${device.id}`]: false }))
+    }
+  }
+
+  async function setDeterrents(device, enabled) {
+    setBusy((v) => ({ ...v, [`device-${device.id}`]: true }))
+    try {
+      await api.setDeterrentsEnabled(device.id, enabled)
       await load()
     } catch (e) { setError(e.message) } finally {
       setBusy((v) => ({ ...v, [`device-${device.id}`]: false }))
@@ -65,6 +76,8 @@ export default function Operations({ meta, farms, setFarms }) {
         <div className="card stat"><b>{risk?.total_sightings ?? '—'}</b><span>farmer sightings · last 30 days</span></div>
       </div>
 
+      <DeterrentPanel meta={meta} />
+
       <div className="grid g2" style={{ marginTop: 16 }}>
         <section className="card">
           <h2>Camera health</h2>
@@ -74,9 +87,16 @@ export default function Operations({ meta, farms, setFarms }) {
               <span className={`dot ${d.status === 'online' ? 'GREEN' : 'RED'}`} />
               <div><b>{d.name}</b><div className="small muted">{d.farm_name} · {d.status} · battery {d.battery_percent ?? '—'}% · signal {d.signal_percent ?? '—'}%</div>
                 <div className="small muted">Last check-in: {when(d.last_seen) || 'never'}</div></div>
-              <button className="btn small ghost" disabled={busy[`device-${d.id}`]} onClick={() => heartbeat(d)}>
-                {busy[`device-${d.id}`] ? 'Checking…' : 'Simulate heartbeat'}
-              </button>
+              <div>
+                <button className="btn small ghost" disabled={busy[`device-${d.id}`]} onClick={() => heartbeat(d)}>
+                  {busy[`device-${d.id}`] ? 'Updating…' : 'Simulate heartbeat'}
+                </button>
+                {d.firmware === 'demo' && <label className="small">
+                  <input type="checkbox" checked={Boolean(d.deterrents_enabled)} disabled={busy[`device-${d.id}`]}
+                    onChange={(e) => setDeterrents(d, e.target.checked)} />
+                  Enable deterrent simulator for {d.farm_name}
+                </label>}
+              </div>
             </div>
           ))}
         </section>

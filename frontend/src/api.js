@@ -36,6 +36,11 @@ export const api = {
   retryOutbox: (id) => req(`/outbox/${id}/retry`, { method: 'POST' }),
   summary: (circleId, days = 7) => req(`/circles/${circleId}/summary?days=${days}`),
   devices: () => req('/devices'),
+  setDeterrentsEnabled: (id, enabled) =>
+    req(`/devices/${id}/deterrents`, { ...json({ enabled }), method: 'PUT' }),
+  deterrents: () => req('/deterrents'),
+  decideDeterrent: (id, action, confirmed_clear) =>
+    req(`/deterrents/${id}/decision`, json({ action, confirmed_clear })),
   heartbeat: (id, battery_percent, signal_percent) => req(`/devices/${id}/heartbeat`, json({ battery_percent, signal_percent })),
   setImageConsent: (farmId, enabled) => req(`/farms/${farmId}/image-consent`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }),
